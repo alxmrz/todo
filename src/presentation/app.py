@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from src.application.service import TodoService, validate_date
+from src.application.todo_service import TodoService, validate_date
 from src.domain.constants import DATE_MASK
 
 

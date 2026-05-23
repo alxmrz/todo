@@ -4,7 +4,7 @@ from pathlib import Path
 
 from src.infrastructure.db import DB_PATH, init_db
 from src.infrastructure.sqlite.repository import SqliteTaskRepository
-from src.application.service import TodoService
+from src.application.todo_service import TodoService
 from src.presentation.app import TodoApp
 
 
