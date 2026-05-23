@@ -1,7 +1,7 @@
 import unittest
 
 from src.application.todo_service import TodoService
-from tests.in_memory_repository import InMemoryTaskRepository
+from tests.fakes.in_memory_repository import InMemoryTaskRepository
 
 
 class TestTodoService(unittest.TestCase):
