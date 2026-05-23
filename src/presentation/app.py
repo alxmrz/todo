@@ -1,7 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from src.application.service import TodoService
+from src.application.service import TodoService, validate_date
+from src.domain.constants import DATE_MASK
 
 
 class TodoApp:
@@ -11,7 +12,6 @@ class TodoApp:
         self._root.title("Todo List")
         self._root.geometry("600x400")
 
-        self._tasks = service.get_all_tasks()
         self._build_form()
         self._build_listbox()
 
@@ -31,7 +31,7 @@ class TodoApp:
         self._entry_desc.grid(row=1, column=1, pady=2, padx=(5, 0))
 
         ttk.Label(frame_form, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=2)
-        self._var_date = tk.StringVar(value="__.__.____")
+        self._var_date = tk.StringVar(value=DATE_MASK)
         self._entry_date = ttk.Entry(frame_form, width=50, textvariable=self._var_date)
         self._entry_date.grid(row=2, column=1, pady=2, padx=(5, 0))
 
@@ -51,7 +51,7 @@ class TodoApp:
         vcmd = self._root.register(validate_date_key)
         self._entry_date.configure(validate="key", validatecommand=(vcmd, "%S", "%d"))
 
-        def format_date(*args):
+        def format_date(*_):
             raw = self._var_date.get()
             digits = "".join(c for c in raw if c.isdigit())
             digits = digits[:8].ljust(8, "_")
@@ -83,7 +83,7 @@ class TodoApp:
 
     def _refresh_listbox(self) -> None:
         self._listbox.delete(0, tk.END)
-        for t in self._tasks:
+        for t in self._service.get_all_tasks():
             display = t.title
             if t.date:
                 display += f"  [{t.date}]"
@@ -98,13 +98,12 @@ class TodoApp:
         if date and date.count("_") > 0:
             messagebox.showerror("Ошибка", "Заполните дату полностью или оставьте поле пустым.")
             return
-        error = self._service.validate_date(date)
+        error = validate_date(date)
         if error:
             messagebox.showerror("Ошибка", error)
             return
-        task = self._service.add_task(title, desc, date)
-        self._tasks.append(task)
+        self._service.add_task(title, desc, date)
         self._entry_title.delete(0, tk.END)
         self._entry_desc.delete(0, tk.END)
-        self._var_date.set("__.__.____")
+        self._var_date.set(DATE_MASK)
         self._refresh_listbox()

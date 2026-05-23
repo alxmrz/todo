@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from src.infrastructure.db import DB_PATH, init_db
@@ -8,13 +9,13 @@ from src.presentation.app import TodoApp
 
 
 def main() -> None:
-    conn = sqlite3.connect(str(DB_PATH))
-    conn.row_factory = sqlite3.Row
-    init_db(conn)
-    repo = SqliteTaskRepository(conn)
-    service = TodoService(repo)
-    app = TodoApp(service)
-    app.run()
+    with closing(sqlite3.connect(str(DB_PATH))) as conn:
+        conn.row_factory = sqlite3.Row
+        init_db(conn)
+        repo = SqliteTaskRepository(conn)
+        service = TodoService(repo)
+        app = TodoApp(service)
+        app.run()
 
 
 if __name__ == "__main__":

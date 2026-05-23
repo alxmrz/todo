@@ -1,24 +1,26 @@
 from datetime import datetime
 
+from src.domain.constants import DATE_FORMAT
+from src.domain.task import Task
 from src.domain.task_repository_interface import TaskRepository
+
+
+def validate_date(date_str: str) -> str | None:
+    if not date_str:
+        return None
+    try:
+        datetime.strptime(date_str, DATE_FORMAT)
+        return None
+    except ValueError:
+        return "Неверная дата. Используйте формат ДД.ММ.ГГГГ."
 
 
 class TodoService:
     def __init__(self, repo: TaskRepository) -> None:
         self._repo = repo
 
-    def add_task(self, title: str, description: str, date: str):
+    def add_task(self, title: str, description: str, date: str) -> Task:
         return self._repo.add(title, description, date)
 
-    def get_all_tasks(self):
+    def get_all_tasks(self) -> list[Task]:
         return self._repo.get_all()
-
-    @staticmethod
-    def validate_date(date_str: str) -> str | None:
-        if not date_str:
-            return None
-        try:
-            datetime.strptime(date_str, "%d.%m.%Y")
-            return None
-        except ValueError:
-            return "Неверная дата. Используйте формат ДД.ММ.ГГГГ."
