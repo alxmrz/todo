@@ -4,7 +4,7 @@ Python **todo-list** Tkinter GUI application.
 
 ## Entrypoint
 
-- `src/main.py` — launches the Tkinter window.
+- `main.py` — запускает Tkinter-окно (только инициализация БД и DI-сборка).
 
 ## Commands
 

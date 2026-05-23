@@ -1,0 +1,21 @@
+import sqlite3
+from pathlib import Path
+
+from src.infrastructure.db import DB_PATH, init_db
+from src.infrastructure.sqlite.repository import SqliteTaskRepository
+from src.application.service import TodoService
+from src.presentation.app import TodoApp
+
+
+def main() -> None:
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    init_db(conn)
+    repo = SqliteTaskRepository(conn)
+    service = TodoService(repo)
+    app = TodoApp(service)
+    app.run()
+
+
+if __name__ == "__main__":
+    main()
