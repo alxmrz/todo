@@ -3,42 +3,81 @@ from tkinter import ttk, messagebox
 
 from src.application.todo_service import TodoService, validate_date
 from src.domain.constants import DATE_MASK
+from src.domain.task import Task
 
 
 class TodoApp:
     def __init__(self, service: TodoService) -> None:
         self._service = service
+        self._current_task_id: str | None = None
+        self._form_visible = False
+
         self._root = tk.Tk()
         self._root.title("Todo List")
-        self._root.geometry("600x400")
+        self._root.geometry("800x500")
 
-        self._build_form()
-        self._build_listbox()
+        self._root.grid_columnconfigure(0, weight=0)
+        self._root.grid_columnconfigure(1, weight=1)
+        self._root.grid_rowconfigure(0, weight=1)
+
+        self._build_list_pane()
+        self._build_right_pane()
 
     def run(self) -> None:
         self._root.mainloop()
 
-    def _build_form(self) -> None:
-        frame_form = ttk.Frame(self._root, padding=10)
-        frame_form.pack(fill=tk.X)
+    def _build_list_pane(self) -> None:
+        pane = ttk.Frame(self._root, padding=(10, 10, 0, 10))
+        pane.grid(row=0, column=0, sticky=tk.NSEW)
+        pane.grid_rowconfigure(0, weight=1)
 
-        ttk.Label(frame_form, text="Заголовок").grid(row=0, column=0, sticky=tk.W, pady=2)
-        self._entry_title = ttk.Entry(frame_form, width=50)
-        self._entry_title.grid(row=0, column=1, pady=2, padx=(5, 0))
+        self._listbox = tk.Listbox(pane, width=25)
+        self._listbox.grid(row=0, column=0, sticky=tk.NSEW)
+        self._listbox.bind("<<ListboxSelect>>", self._on_task_select)
+        self._refresh_listbox()
 
-        ttk.Label(frame_form, text="Описание").grid(row=1, column=0, sticky=tk.W, pady=2)
-        self._entry_desc = ttk.Entry(frame_form, width=50)
-        self._entry_desc.grid(row=1, column=1, pady=2, padx=(5, 0))
+    def _build_right_pane(self) -> None:
+        pane = ttk.Frame(self._root, padding=(10, 10, 10, 10))
+        pane.grid(row=0, column=1, sticky=tk.NSEW)
+        pane.grid_columnconfigure(0, weight=1)
+        pane.grid_rowconfigure(2, weight=1)
 
-        ttk.Label(frame_form, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=2)
+        self._btn_toggle = ttk.Button(
+            pane, text="➕ Добавить задачу", command=self._open_add_form
+        )
+        self._btn_toggle.grid(row=0, column=0, sticky=tk.W, pady=(0, 10))
+
+        self._build_form(pane)
+
+    def _build_form(self, parent: ttk.Frame) -> None:
+        self._form_frame = ttk.Frame(parent, padding=10)
+        self._form_frame.grid(row=1, column=0, sticky=tk.EW)
+        self._form_frame.grid_remove()
+        self._form_frame.grid_columnconfigure(1, weight=1)
+
+        ttk.Label(self._form_frame, text="Заголовок").grid(row=0, column=0, sticky=tk.W, pady=2)
+        self._entry_title = ttk.Entry(self._form_frame)
+        self._entry_title.grid(row=0, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+
+        ttk.Label(self._form_frame, text="Описание").grid(row=1, column=0, sticky=tk.W, pady=2)
+        self._entry_desc = ttk.Entry(self._form_frame)
+        self._entry_desc.grid(row=1, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+
+        ttk.Label(self._form_frame, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=2)
         self._var_date = tk.StringVar(value=DATE_MASK)
-        self._entry_date = ttk.Entry(frame_form, width=50, textvariable=self._var_date)
-        self._entry_date.grid(row=2, column=1, pady=2, padx=(5, 0))
+        self._entry_date = ttk.Entry(self._form_frame, textvariable=self._var_date)
+        self._entry_date.grid(row=2, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
 
         self._setup_date_mask()
 
-        btn_add = ttk.Button(frame_form, text="Добавить", command=self._add_task)
-        btn_add.grid(row=3, column=0, columnspan=2, pady=(10, 0))
+        btn_frame = ttk.Frame(self._form_frame)
+        btn_frame.grid(row=3, column=0, columnspan=2, pady=(10, 0))
+
+        self._btn_submit = ttk.Button(btn_frame, text="Добавить", command=self._submit_form)
+        self._btn_submit.pack(side=tk.LEFT, padx=(0, 10))
+
+        btn_cancel = ttk.Button(btn_frame, text="Отмена", command=self._close_form)
+        btn_cancel.pack(side=tk.LEFT)
 
     def _setup_date_mask(self) -> None:
         DATE_MASK_DIGIT_POS = [0, 1, 3, 4, 6, 7, 8, 9]
@@ -76,20 +115,56 @@ class TodoApp:
 
         self._entry_date.bind("<FocusIn>", on_focus_in)
 
-    def _build_listbox(self) -> None:
-        self._listbox = tk.Listbox(self._root, height=15)
-        self._listbox.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
-        self._refresh_listbox()
+    def _show_form(self) -> None:
+        if self._form_visible:
+            return
+        self._form_visible = True
+        self._form_frame.grid()
+        self._root.update_idletasks()
+        self._entry_title.focus()
+        self._btn_toggle.configure(text="✖ Закрыть")
 
-    def _refresh_listbox(self) -> None:
-        self._listbox.delete(0, tk.END)
-        for t in self._service.get_all_tasks():
-            display = t.title
-            if t.date:
-                display += f"  [{t.date}]"
-            self._listbox.insert(tk.END, display)
+    def _close_form(self) -> None:
+        self._form_visible = False
+        self._form_frame.grid_remove()
+        self._listbox.selection_clear(0, tk.END)
+        self._btn_toggle.configure(text="➕ Добавить задачу")
 
-    def _add_task(self) -> None:
+    def _reset_form(self) -> None:
+        self._entry_title.delete(0, tk.END)
+        self._entry_desc.delete(0, tk.END)
+        self._var_date.set(DATE_MASK)
+
+    def _open_add_form(self) -> None:
+        if self._form_visible:
+            self._close_form()
+            return
+        self._current_task_id = None
+        self._reset_form()
+        self._btn_submit.configure(text="Добавить")
+        self._show_form()
+
+    def _fill_edit_form(self, task: Task) -> None:
+        self._entry_title.delete(0, tk.END)
+        self._entry_title.insert(0, task.title)
+        self._entry_desc.delete(0, tk.END)
+        self._entry_desc.insert(0, task.description)
+        self._var_date.set(task.date if task.date else DATE_MASK)
+        self._btn_submit.configure(text="Сохранить")
+        self._current_task_id = task.task_id
+
+    def _on_task_select(self, event=None) -> None:
+        selection = self._listbox.curselection()
+        if not selection:
+            return
+        idx = selection[0]
+        tasks = self._service.get_all_tasks()
+        if idx >= len(tasks):
+            return
+        self._fill_edit_form(tasks[idx])
+        self._show_form()
+
+    def _submit_form(self) -> None:
         title = self._entry_title.get().strip()
         desc = self._entry_desc.get().strip()
         date = self._entry_date.get().strip()
@@ -102,8 +177,23 @@ class TodoApp:
         if error:
             messagebox.showerror("Ошибка", error)
             return
-        self._service.add_task(title, desc, date)
-        self._entry_title.delete(0, tk.END)
-        self._entry_desc.delete(0, tk.END)
-        self._var_date.set(DATE_MASK)
+
+        if self._current_task_id is None:
+            self._service.add_task(title, desc, date)
+            msg = "Задача добавлена"
+        else:
+            self._service.update_task(self._current_task_id, title, desc, date)
+            msg = "Задача сохранена"
+
+        self._reset_form()
+        self._close_form()
         self._refresh_listbox()
+        messagebox.showinfo("Готово", msg)
+
+    def _refresh_listbox(self) -> None:
+        self._listbox.delete(0, tk.END)
+        for t in self._service.get_all_tasks():
+            display = t.title
+            if t.date:
+                display += f"  [{t.date}]"
+            self._listbox.insert(tk.END, display)

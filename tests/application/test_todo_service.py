@@ -29,3 +29,18 @@ class TestTodoService(unittest.TestCase):
         task = self._service.add_task("Test", "Description", "15.06.2024")
         tasks = self._service.get_all_tasks()
         self.assertIn(task, tasks)
+
+    def test_update_task_changes_fields(self) -> None:
+        task = self._service.add_task("Old", "Old desc", "01.01.2024")
+        updated = self._service.update_task(task.task_id, "New", "New desc", "02.02.2024")
+        self.assertEqual(updated.title, "New")
+        self.assertEqual(updated.description, "New desc")
+        self.assertEqual(updated.date, "02.02.2024")
+        self.assertEqual(updated.task_id, task.task_id)
+
+    def test_update_task_reflected_in_get_all(self) -> None:
+        task = self._service.add_task("Old", "", "")
+        self._service.update_task(task.task_id, "New", "", "")
+        tasks = self._service.get_all_tasks()
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0].title, "New")

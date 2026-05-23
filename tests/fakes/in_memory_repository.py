@@ -14,5 +14,10 @@ class InMemoryTaskRepository(TaskRepository):
         self._tasks[task_id] = task
         return task
 
+    def update(self, task_id: str, title: str, description: str, date: str) -> Task:
+        task = Task(task_id=task_id, title=title, description=description, date=date)
+        self._tasks[task_id] = task
+        return task
+
     def get_all(self) -> list[Task]:
         return list(self._tasks.values())

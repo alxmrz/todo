@@ -22,5 +22,8 @@ class TodoService:
     def add_task(self, title: str, description: str, date: str) -> Task:
         return self._repo.add(title, description, date)
 
+    def update_task(self, task_id: str, title: str, description: str, date: str) -> Task:
+        return self._repo.update(task_id, title, description, date)
+
     def get_all_tasks(self) -> list[Task]:
         return self._repo.get_all()

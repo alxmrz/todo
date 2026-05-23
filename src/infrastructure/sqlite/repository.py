@@ -18,6 +18,14 @@ class SqliteTaskRepository(TaskRepository):
         self._conn.commit()
         return Task(task_id=task_id, title=title, description=description, date=date)
 
+    def update(self, task_id: str, title: str, description: str, date: str) -> Task:
+        self._conn.execute(
+            "UPDATE tasks SET title = ?, description = ?, date = ? WHERE task_id = ?",
+            (title, description, date, task_id),
+        )
+        self._conn.commit()
+        return Task(task_id=task_id, title=title, description=description, date=date)
+
     def get_all(self) -> list[Task]:
         rows = self._conn.execute(
             "SELECT task_id, title, description, date FROM tasks ORDER BY rowid"
