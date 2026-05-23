@@ -2,13 +2,17 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
+import db
+
 
 def main() -> None:
+    db.init_db()
+
     root = tk.Tk()
     root.title("Todo List")
     root.geometry("600x400")
 
-    tasks: list[dict[str, str]] = []
+    tasks: list[dict[str, str]] = db.get_all_tasks()
 
     frame_form = ttk.Frame(root, padding=10)
     frame_form.pack(fill=tk.X)
@@ -65,6 +69,16 @@ def main() -> None:
     listbox = tk.Listbox(root, height=15)
     listbox.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
 
+    def refresh_listbox() -> None:
+        listbox.delete(0, tk.END)
+        for t in tasks:
+            display = t["title"]
+            if t["date"]:
+                display += f"  [{t['date']}]"
+            listbox.insert(tk.END, display)
+
+    refresh_listbox()
+
     def add_task() -> None:
         title = entry_title.get().strip()
         desc = entry_desc.get().strip()
@@ -80,15 +94,12 @@ def main() -> None:
             except ValueError:
                 messagebox.showerror("Ошибка", "Неверная дата. Используйте формат ДД.ММ.ГГГГ.")
                 return
-        task = {"title": title, "description": desc, "date": date}
+        task = db.add_task(title, desc, date)
         tasks.append(task)
-        display = f"{title}"
-        if date:
-            display += f"  [{date}]"
-        listbox.insert(tk.END, display)
         entry_title.delete(0, tk.END)
         entry_desc.delete(0, tk.END)
         var_date.set("__.__.____")
+        refresh_listbox()
 
     btn_add = ttk.Button(frame_form, text="Добавить", command=add_task)
     btn_add.grid(row=3, column=0, columnspan=2, pady=(10, 0))
