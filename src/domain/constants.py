@@ -1,2 +1,18 @@
 DATE_FORMAT = "%d.%m.%Y"
 DATE_MASK = "__.__.____"
+
+STATUS_BACKLOG = "backlog"
+STATUS_IN_PROGRESS = "В работе"
+STATUS_NEEDS_INFO = "Требуется информация"
+STATUS_ON_HOLD = "В ожидании"
+STATUS_RESOLVED = "Решена"
+STATUS_CANCELLED = "Отменена"
+
+STATUSES = [
+    STATUS_BACKLOG,
+    STATUS_IN_PROGRESS,
+    STATUS_NEEDS_INFO,
+    STATUS_ON_HOLD,
+    STATUS_RESOLVED,
+    STATUS_CANCELLED,
+]

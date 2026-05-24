@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from src.application.todo_service import TodoService, validate_date
-from src.domain.constants import DATE_MASK
+from src.domain.constants import DATE_MASK, STATUSES, STATUS_BACKLOG
 from src.domain.task import Task
 
 
@@ -11,6 +11,7 @@ class TodoApp:
         self._service = service
         self._current_task_id: str | None = None
         self._form_visible = False
+        self._current_status = STATUS_BACKLOG
 
         self._root = tk.Tk()
         self._root.title("Todo List")
@@ -70,14 +71,28 @@ class TodoApp:
 
         self._setup_date_mask()
 
+        ttk.Label(self._form_frame, text="Статус").grid(row=3, column=0, sticky=tk.W, pady=2)
+        self._build_status_dropdown()
+
         btn_frame = ttk.Frame(self._form_frame)
-        btn_frame.grid(row=3, column=0, columnspan=2, pady=(10, 0))
+        btn_frame.grid(row=4, column=0, columnspan=2, pady=(10, 0))
 
         self._btn_submit = ttk.Button(btn_frame, text="Добавить", command=self._submit_form)
         self._btn_submit.pack(side=tk.LEFT, padx=(0, 10))
 
         btn_cancel = ttk.Button(btn_frame, text="Отмена", command=self._close_form)
         btn_cancel.pack(side=tk.LEFT)
+
+    def _build_status_dropdown(self) -> None:
+        self._var_status = tk.StringVar(value=STATUS_BACKLOG)
+        self._status_menu = ttk.Menubutton(
+            self._form_frame, textvariable=self._var_status, direction="below"
+        )
+        menu = tk.Menu(self._status_menu, tearoff=False)
+        for s in STATUSES:
+            menu.add_command(label=s, command=lambda val=s: self._var_status.set(val))
+        self._status_menu.configure(menu=menu)
+        self._status_menu.grid(row=3, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
 
     def _setup_date_mask(self) -> None:
         DATE_MASK_DIGIT_POS = [0, 1, 3, 4, 6, 7, 8, 9]
@@ -134,6 +149,7 @@ class TodoApp:
         self._entry_title.delete(0, tk.END)
         self._entry_desc.delete(0, tk.END)
         self._var_date.set(DATE_MASK)
+        self._var_status.set(STATUS_BACKLOG)
 
     def _open_add_form(self) -> None:
         if self._form_visible:
@@ -142,6 +158,7 @@ class TodoApp:
         self._current_task_id = None
         self._reset_form()
         self._btn_submit.configure(text="Добавить")
+        self._status_menu.configure(state="disabled")
         self._show_form()
 
     def _fill_edit_form(self, task: Task) -> None:
@@ -150,8 +167,10 @@ class TodoApp:
         self._entry_desc.delete(0, tk.END)
         self._entry_desc.insert(0, task.description)
         self._var_date.set(task.date if task.date else DATE_MASK)
+        self._var_status.set(task.status)
         self._btn_submit.configure(text="Сохранить")
         self._current_task_id = task.task_id
+        self._status_menu.configure(state="normal")
 
     def _on_task_select(self, event=None) -> None:
         selection = self._listbox.curselection()
@@ -168,6 +187,7 @@ class TodoApp:
         title = self._entry_title.get().strip()
         desc = self._entry_desc.get().strip()
         date = self._entry_date.get().strip()
+        status = self._var_status.get()
         if not title:
             return
         if date and date.count("_") > 0:
@@ -179,10 +199,10 @@ class TodoApp:
             return
 
         if self._current_task_id is None:
-            self._service.add_task(title, desc, date)
+            self._service.add_task(title, desc, date, status)
             msg = "Задача добавлена"
         else:
-            self._service.update_task(self._current_task_id, title, desc, date)
+            self._service.update_task(self._current_task_id, title, desc, date, status)
             msg = "Задача сохранена"
 
         self._reset_form()
@@ -196,4 +216,6 @@ class TodoApp:
             display = t.title
             if t.date:
                 display += f"  [{t.date}]"
+            if t.status:
+                display += f"  ({t.status})"
             self._listbox.insert(tk.END, display)

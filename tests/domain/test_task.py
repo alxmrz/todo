@@ -1,5 +1,6 @@
 import unittest
 
+from src.domain.constants import STATUS_BACKLOG
 from src.domain.task import Task
 
 
@@ -10,6 +11,7 @@ class TestTask(unittest.TestCase):
         self.assertEqual(task.title, "Test")
         self.assertEqual(task.description, "Desc")
         self.assertEqual(task.date, "01.01.2024")
+        self.assertEqual(task.status, STATUS_BACKLOG)
 
     def test_task_dataclass_equality(self) -> None:
         t1 = Task(task_id="1", title="A", description="B", date="01.01.2024")
@@ -24,3 +26,7 @@ class TestTask(unittest.TestCase):
     def test_task_empty_date_allowed(self) -> None:
         task = Task(task_id="1", title="No date", description="", date="")
         self.assertEqual(task.date, "")
+
+    def test_task_custom_status(self) -> None:
+        task = Task(task_id="1", title="Test", description="", date="", status="В работе")
+        self.assertEqual(task.status, "В работе")

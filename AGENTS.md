@@ -7,9 +7,9 @@ Python **todo-list** Tkinter GUI application.
 ```
 src/
 ├── domain/          # Сущности, интерфейсы, константы
-│   ├── task.py                      — Task (dataclass)
-│   ├── task_repository_interface.py — TaskRepository (ABC)
-│   └── constants.py                 — DATE_FORMAT, DATE_MASK
+│   ├── task.py                      — Task (dataclass: task_id, title, description, date, status)
+│   ├── task_repository_interface.py — TaskRepository (ABC: add/get_all/update c параметром status)
+│   └── constants.py                 — DATE_FORMAT, DATE_MASK, STATUS_*, STATUSES
 ├── application/     # Use cases
 │   └── todo_service.py             — TodoService + validate_date
 ├── infrastructure/ # Внешние зависимости
@@ -51,9 +51,15 @@ tests/
 - Тесты организованы по слоям: `tests/domain/`, `tests/application/`.
 - Для репозиториев использовать `InMemoryTaskRepository` из `tests/fakes/`.
 
+## Task status
+
+У задачи есть поле `status`. По умолчанию — `"backlog"`. Возможные значения заданы в `constants.py` и перечислены в списке `STATUSES`.
+
+При создании задачи статус всегда `backlog`. При редактировании можно выбрать любой из `STATUSES` через `Menubutton` в форме.
+
 ## Conventions
 
-- Keep `AGENTS.md` up to date as the repo grows.
+- **Обновлять `AGENTS.md` при каждом значимом изменении кода** — структура проекта, новые поля/сущности, ключевые детали реализации. Это обеспечивает актуальный контекст для последующих промптов.
 - Prefer executable sources of truth (configs, CI, scripts) over prose.
 - Remove guidance that becomes obvious or stale.
 - Не затенять встроенные имена (`id`, `list`, `dict` и т.д.).

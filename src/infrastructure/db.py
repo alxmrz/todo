@@ -11,7 +11,8 @@ def init_db(conn: sqlite3.Connection) -> None:
             task_id TEXT PRIMARY KEY,
             title TEXT NOT NULL,
             description TEXT DEFAULT '',
-            date TEXT DEFAULT ''
+            date TEXT DEFAULT '',
+            status TEXT DEFAULT 'backlog'
         )
         """
     )

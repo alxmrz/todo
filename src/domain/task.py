@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from .constants import STATUS_BACKLOG
+
 
 @dataclass
 class Task:
@@ -7,3 +9,4 @@ class Task:
     title: str
     description: str
     date: str
+    status: str = STATUS_BACKLOG
