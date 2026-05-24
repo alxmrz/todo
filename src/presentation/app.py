@@ -10,89 +10,163 @@ class TodoApp:
     def __init__(self, service: TodoService) -> None:
         self._service = service
         self._current_task_id: str | None = None
-        self._form_visible = False
-        self._current_status = STATUS_BACKLOG
 
         self._root = tk.Tk()
         self._root.title("Todo List")
-        self._root.geometry("800x500")
+        self._root.geometry("900x600")
 
-        self._root.grid_columnconfigure(0, weight=0)
-        self._root.grid_columnconfigure(1, weight=1)
-        self._root.grid_rowconfigure(0, weight=1)
+        self._root.grid_rowconfigure(1, weight=1)
+        self._root.grid_columnconfigure(0, weight=1)
 
-        self._build_list_pane()
-        self._build_right_pane()
+        self._build_top_bar()
+        self._build_kanban_board()
+        self._build_detail_panel()
+        self._hide_detail()
 
     def run(self) -> None:
         self._root.mainloop()
 
-    def _build_list_pane(self) -> None:
-        pane = ttk.Frame(self._root, padding=(10, 10, 0, 10))
-        pane.grid(row=0, column=0, sticky=tk.NSEW)
-        pane.grid_rowconfigure(0, weight=1)
+    # ── Top bar ──────────────────────────────────────────
 
-        self._listbox = tk.Listbox(pane, width=25)
-        self._listbox.grid(row=0, column=0, sticky=tk.NSEW)
-        self._listbox.bind("<<ListboxSelect>>", self._on_task_select)
-        self._refresh_listbox()
+    def _build_top_bar(self) -> None:
+        bar = ttk.Frame(self._root, padding=(10, 10, 10, 0))
+        bar.grid(row=0, column=0, sticky=tk.EW)
 
-    def _build_right_pane(self) -> None:
-        pane = ttk.Frame(self._root, padding=(10, 10, 10, 10))
-        pane.grid(row=0, column=1, sticky=tk.NSEW)
-        pane.grid_columnconfigure(0, weight=1)
-        pane.grid_rowconfigure(2, weight=1)
+        self._btn_add = ttk.Button(bar, text="➕ Добавить задачу", command=self._add_task)
+        self._btn_add.pack(side=tk.LEFT)
 
-        self._btn_toggle = ttk.Button(
-            pane, text="➕ Добавить задачу", command=self._open_add_form
+    # ── Kanban board ─────────────────────────────────────
+
+    def _build_kanban_board(self) -> None:
+        container = ttk.Frame(self._root)
+        container.grid(row=1, column=0, sticky=tk.NSEW, padx=10, pady=5)
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
+
+        self._kanban_canvas = tk.Canvas(container, highlightthickness=0)
+        v_scroll = ttk.Scrollbar(container, orient=tk.VERTICAL, command=self._kanban_canvas.yview)
+        h_scroll = ttk.Scrollbar(container, orient=tk.HORIZONTAL, command=self._kanban_canvas.xview)
+        self._kanban_canvas.configure(xscrollcommand=h_scroll.set, yscrollcommand=v_scroll.set)
+
+        self._kanban_canvas.grid(row=0, column=0, sticky=tk.NSEW)
+        v_scroll.grid(row=0, column=1, sticky=tk.NS)
+        h_scroll.grid(row=1, column=0, sticky=tk.EW)
+
+        self._columns_frame = ttk.Frame(self._kanban_canvas)
+        self._kanban_window = self._kanban_canvas.create_window(
+            (0, 0), window=self._columns_frame, anchor=tk.NW
         )
-        self._btn_toggle.grid(row=0, column=0, sticky=tk.W, pady=(0, 10))
 
-        self._build_form(pane)
+        self._columns_frame.bind("<Configure>", self._on_columns_frame_configure)
+        self._kanban_canvas.bind("<Configure>", self._on_canvas_configure)
+        self._kanban_canvas.bind("<Button-4>", lambda e: self._kanban_canvas.yview_scroll(-3, "units"))
+        self._kanban_canvas.bind("<Button-5>", lambda e: self._kanban_canvas.yview_scroll(3, "units"))
 
-    def _build_form(self, parent: ttk.Frame) -> None:
-        self._form_frame = ttk.Frame(parent, padding=10)
-        self._form_frame.grid(row=1, column=0, sticky=tk.EW)
-        self._form_frame.grid_remove()
-        self._form_frame.grid_columnconfigure(1, weight=1)
+        self._column_frames: dict[str, ttk.LabelFrame] = {}
+        for i, status in enumerate(STATUSES):
+            col = ttk.LabelFrame(self._columns_frame, text=status, padding=5)
+            col.grid(row=0, column=i, sticky=tk.NSEW, padx=(0, 5))
+            col.grid_columnconfigure(0, weight=1)
+            self._columns_frame.grid_columnconfigure(i, weight=1, uniform="col")
+            self._column_frames[status] = col
 
-        ttk.Label(self._form_frame, text="Заголовок").grid(row=0, column=0, sticky=tk.W, pady=2)
-        self._entry_title = ttk.Entry(self._form_frame)
-        self._entry_title.grid(row=0, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+        self._refresh_kanban()
 
-        ttk.Label(self._form_frame, text="Описание").grid(row=1, column=0, sticky=tk.W, pady=2)
-        self._entry_desc = ttk.Entry(self._form_frame)
-        self._entry_desc.grid(row=1, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+    def _on_columns_frame_configure(self, event: tk.Event) -> None:
+        self._kanban_canvas.configure(scrollregion=self._kanban_canvas.bbox("all"))
 
-        ttk.Label(self._form_frame, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=2)
-        self._var_date = tk.StringVar(value=DATE_MASK)
-        self._entry_date = ttk.Entry(self._form_frame, textvariable=self._var_date)
-        self._entry_date.grid(row=2, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+    def _on_canvas_configure(self, event: tk.Event) -> None:
+        self._kanban_canvas.itemconfig(self._kanban_window, width=event.width)
 
-        self._setup_date_mask()
+    def _refresh_kanban(self) -> None:
+        for col_frame in self._column_frames.values():
+            for w in col_frame.winfo_children():
+                w.destroy()
 
-        ttk.Label(self._form_frame, text="Статус").grid(row=3, column=0, sticky=tk.W, pady=2)
-        self._build_status_dropdown()
+        tasks = self._service.get_all_tasks()
+        by_status: dict[str, list[Task]] = {s: [] for s in STATUSES}
+        for t in tasks:
+            by_status.setdefault(t.status, []).append(t)
 
-        btn_frame = ttk.Frame(self._form_frame)
-        btn_frame.grid(row=4, column=0, columnspan=2, pady=(10, 0))
+        for status, task_list in by_status.items():
+            col = self._column_frames.get(status)
+            if col is None:
+                continue
+            for task in task_list:
+                self._create_task_card(col, task)
 
-        self._btn_submit = ttk.Button(btn_frame, text="Добавить", command=self._submit_form)
-        self._btn_submit.pack(side=tk.LEFT, padx=(0, 10))
+    def _create_task_card(self, parent: ttk.Frame, task: Task) -> None:
+        card = ttk.Frame(parent, relief="raised", borderwidth=1, padding=(5, 3))
+        card.pack(fill=tk.X, pady=(0, 4))
 
-        btn_cancel = ttk.Button(btn_frame, text="Отмена", command=self._close_form)
-        btn_cancel.pack(side=tk.LEFT)
+        title_lbl = ttk.Label(card, text=task.title, wraplength=130)
+        title_lbl.pack(fill=tk.X)
 
-    def _build_status_dropdown(self) -> None:
+        if task.date:
+            date_lbl = ttk.Label(card, text=task.date, foreground="gray", font=("", 8))
+            date_lbl.pack(anchor=tk.W)
+
+        card.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
+        title_lbl.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
+
+    def _on_card_click(self, task: Task) -> None:
+        self._show_detail(task)
+
+    # ── Detail panel ─────────────────────────────────────
+
+    def _build_detail_panel(self) -> None:
+        self._detail_frame = ttk.Frame(self._root, padding=10, relief="sunken", borderwidth=1)
+        self._detail_frame.grid_columnconfigure(0, weight=1)
+        self._detail_frame.grid_columnconfigure(1, weight=0)
+        self._detail_frame.grid_columnconfigure(2, weight=0)
+
+        main = ttk.Frame(self._detail_frame)
+        main.grid(row=0, column=0, sticky=tk.NSEW, padx=(0, 10))
+        main.grid_columnconfigure(0, weight=1)
+        main.grid_rowconfigure(1, weight=1)
+
+        ttk.Label(main, text="Заголовок", font=("", 10, "bold")).grid(
+            row=0, column=0, sticky=tk.W, pady=(0, 2)
+        )
+        self._entry_title = ttk.Entry(main, font=("", 12))
+        self._entry_title.grid(row=1, column=0, sticky=tk.EW, pady=(0, 8))
+
+        ttk.Label(main, text="Описание").grid(row=2, column=0, sticky=tk.W, pady=(0, 2))
+        self._desc_text = tk.Text(main, height=4, wrap=tk.WORD)
+        self._desc_text.grid(row=3, column=0, sticky=tk.NSEW)
+
+        ttk.Separator(self._detail_frame, orient=tk.VERTICAL).grid(
+            row=0, column=1, sticky=tk.NS, padx=5
+        )
+
+        meta = ttk.Frame(self._detail_frame)
+        meta.grid(row=0, column=2, sticky=tk.N, padx=(10, 0))
+
+        ttk.Label(meta, text="Статус").grid(row=0, column=0, sticky=tk.W, pady=(0, 2))
         self._var_status = tk.StringVar(value=STATUS_BACKLOG)
         self._status_menu = ttk.Menubutton(
-            self._form_frame, textvariable=self._var_status, direction="below"
+            meta, textvariable=self._var_status, direction="below"
         )
         menu = tk.Menu(self._status_menu, tearoff=False)
         for s in STATUSES:
             menu.add_command(label=s, command=lambda val=s: self._var_status.set(val))
         self._status_menu.configure(menu=menu)
-        self._status_menu.grid(row=3, column=1, sticky=tk.EW, pady=2, padx=(5, 0))
+        self._status_menu.grid(row=1, column=0, sticky=tk.EW, pady=(0, 12))
+
+        ttk.Label(meta, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=(0, 2))
+        self._var_date = tk.StringVar(value=DATE_MASK)
+        self._entry_date = ttk.Entry(meta, textvariable=self._var_date, width=15)
+        self._entry_date.grid(row=3, column=0, sticky=tk.W, pady=(0, 15))
+        self._setup_date_mask()
+
+        self._btn_save = ttk.Button(meta, text="Сохранить", command=self._save_detail)
+        self._btn_save.grid(row=4, column=0, sticky=tk.EW, pady=(0, 5))
+
+        self._btn_delete = ttk.Button(meta, text="Удалить", command=self._delete_task)
+        self._btn_delete.grid(row=5, column=0, sticky=tk.EW, pady=(0, 5))
+
+        btn_close = ttk.Button(meta, text="Закрыть", command=self._hide_detail)
+        btn_close.grid(row=6, column=0, sticky=tk.EW)
 
     def _setup_date_mask(self) -> None:
         DATE_MASK_DIGIT_POS = [0, 1, 3, 4, 6, 7, 8, 9]
@@ -130,69 +204,50 @@ class TodoApp:
 
         self._entry_date.bind("<FocusIn>", on_focus_in)
 
-    def _show_form(self) -> None:
-        if self._form_visible:
-            return
-        self._form_visible = True
-        self._form_frame.grid()
-        self._root.update_idletasks()
-        self._entry_title.focus()
-        self._btn_toggle.configure(text="✖ Закрыть")
+    # ── Detail panel actions ─────────────────────────────
 
-    def _close_form(self) -> None:
-        self._form_visible = False
-        self._form_frame.grid_remove()
-        self._listbox.selection_clear(0, tk.END)
-        self._btn_toggle.configure(text="➕ Добавить задачу")
-
-    def _reset_form(self) -> None:
+    def _show_detail(self, task: Task) -> None:
+        self._current_task_id = task.task_id
         self._entry_title.delete(0, tk.END)
-        self._entry_desc.delete(0, tk.END)
+        self._entry_title.insert(0, task.title)
+        self._desc_text.delete("1.0", tk.END)
+        self._desc_text.insert("1.0", task.description)
+        self._var_date.set(task.date if task.date else DATE_MASK)
+        self._var_status.set(task.status)
+
+        self._btn_save.configure(text="Сохранить")
+        self._btn_delete.configure(state="normal")
+        self._detail_frame.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(0, 10))
+
+    def _hide_detail(self) -> None:
+        self._detail_frame.grid_remove()
+        self._current_task_id = None
+
+    def _add_task(self) -> None:
+        self._current_task_id = None
+        self._entry_title.delete(0, tk.END)
+        self._desc_text.delete("1.0", tk.END)
         self._var_date.set(DATE_MASK)
         self._var_status.set(STATUS_BACKLOG)
 
-    def _open_add_form(self) -> None:
-        if self._form_visible:
-            self._close_form()
-            return
-        self._current_task_id = None
-        self._reset_form()
-        self._btn_submit.configure(text="Добавить")
-        self._status_menu.configure(state="disabled")
-        self._show_form()
+        self._btn_save.configure(text="Добавить")
+        self._btn_delete.configure(state="disabled")
+        self._detail_frame.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(0, 10))
+        self._entry_title.focus()
 
-    def _fill_edit_form(self, task: Task) -> None:
-        self._entry_title.delete(0, tk.END)
-        self._entry_title.insert(0, task.title)
-        self._entry_desc.delete(0, tk.END)
-        self._entry_desc.insert(0, task.description)
-        self._var_date.set(task.date if task.date else DATE_MASK)
-        self._var_status.set(task.status)
-        self._btn_submit.configure(text="Сохранить")
-        self._current_task_id = task.task_id
-        self._status_menu.configure(state="normal")
-
-    def _on_task_select(self, event=None) -> None:
-        selection = self._listbox.curselection()
-        if not selection:
-            return
-        idx = selection[0]
-        tasks = self._service.get_all_tasks()
-        if idx >= len(tasks):
-            return
-        self._fill_edit_form(tasks[idx])
-        self._show_form()
-
-    def _submit_form(self) -> None:
+    def _save_detail(self) -> None:
         title = self._entry_title.get().strip()
-        desc = self._entry_desc.get().strip()
+        desc = self._desc_text.get("1.0", tk.END).strip()
         date = self._entry_date.get().strip()
         status = self._var_status.get()
+
         if not title:
             return
+
         if date and date.count("_") > 0:
             messagebox.showerror("Ошибка", "Заполните дату полностью или оставьте поле пустым.")
             return
+
         error = validate_date(date)
         if error:
             messagebox.showerror("Ошибка", error)
@@ -205,17 +260,16 @@ class TodoApp:
             self._service.update_task(self._current_task_id, title, desc, date, status)
             msg = "Задача сохранена"
 
-        self._reset_form()
-        self._close_form()
-        self._refresh_listbox()
+        self._hide_detail()
+        self._refresh_kanban()
         messagebox.showinfo("Готово", msg)
 
-    def _refresh_listbox(self) -> None:
-        self._listbox.delete(0, tk.END)
-        for t in self._service.get_all_tasks():
-            display = t.title
-            if t.date:
-                display += f"  [{t.date}]"
-            if t.status:
-                display += f"  ({t.status})"
-            self._listbox.insert(tk.END, display)
+    def _delete_task(self) -> None:
+        if self._current_task_id is None:
+            return
+        confirm = messagebox.askyesno("Подтверждение", "Удалить задачу?")
+        if not confirm:
+            return
+        self._service.delete_task(self._current_task_id)
+        self._hide_detail()
+        self._refresh_kanban()

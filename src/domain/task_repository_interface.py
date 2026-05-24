@@ -13,3 +13,6 @@ class TaskRepository(ABC):
 
     @abstractmethod
     def update(self, task_id: str, title: str, description: str, date: str, status: str = ...) -> Task: pass
+
+    @abstractmethod
+    def delete(self, task_id: str) -> None: pass

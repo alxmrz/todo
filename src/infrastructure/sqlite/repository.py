@@ -27,6 +27,10 @@ class SqliteTaskRepository(TaskRepository):
         self._conn.commit()
         return Task(task_id=task_id, title=title, description=description, date=date, status=status)
 
+    def delete(self, task_id: str) -> None:
+        self._conn.execute("DELETE FROM tasks WHERE task_id = ?", (task_id,))
+        self._conn.commit()
+
     def get_all(self) -> list[Task]:
         rows = self._conn.execute(
             "SELECT task_id, title, description, date, status FROM tasks ORDER BY rowid"

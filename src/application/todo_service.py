@@ -25,5 +25,8 @@ class TodoService:
     def update_task(self, task_id: str, title: str, description: str, date: str, status: str = ...) -> Task:
         return self._repo.update(task_id, title, description, date, status)
 
+    def delete_task(self, task_id: str) -> None:
+        self._repo.delete(task_id)
+
     def get_all_tasks(self) -> list[Task]:
         return self._repo.get_all()
