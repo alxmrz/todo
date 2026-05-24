@@ -11,6 +11,7 @@ from src.presentation.app import TodoApp
 def main() -> None:
     with closing(sqlite3.connect(str(DB_PATH))) as conn:
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
         init_db(conn)
         repo = SqliteTaskRepository(conn)
         service = TodoService(repo)

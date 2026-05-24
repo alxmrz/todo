@@ -4,6 +4,7 @@ from tkinter import ttk, messagebox
 from src.application.todo_service import TodoService, validate_date
 from src.domain.constants import DATE_MASK, STATUSES, STATUS_BACKLOG
 from src.domain.task import Task
+from src.presentation.comment_widget import CommentWidget
 
 
 class TodoApp:
@@ -119,11 +120,11 @@ class TodoApp:
         self._detail_frame.grid_columnconfigure(0, weight=1)
         self._detail_frame.grid_columnconfigure(1, weight=0)
         self._detail_frame.grid_columnconfigure(2, weight=0)
+        self._detail_frame.grid_rowconfigure(0, weight=1)
 
         main = ttk.Frame(self._detail_frame)
         main.grid(row=0, column=0, sticky=tk.NSEW, padx=(0, 10))
         main.grid_columnconfigure(0, weight=1)
-        main.grid_rowconfigure(1, weight=1)
 
         ttk.Label(main, text="Заголовок", font=("", 10, "bold")).grid(
             row=0, column=0, sticky=tk.W, pady=(0, 2)
@@ -134,6 +135,7 @@ class TodoApp:
         ttk.Label(main, text="Описание").grid(row=2, column=0, sticky=tk.W, pady=(0, 2))
         self._desc_text = tk.Text(main, height=4, wrap=tk.WORD)
         self._desc_text.grid(row=3, column=0, sticky=tk.NSEW)
+        main.grid_rowconfigure(3, weight=1)
 
         ttk.Separator(self._detail_frame, orient=tk.VERTICAL).grid(
             row=0, column=1, sticky=tk.NS, padx=5
@@ -167,6 +169,14 @@ class TodoApp:
 
         btn_close = ttk.Button(meta, text="Закрыть", command=self._hide_detail)
         btn_close.grid(row=6, column=0, sticky=tk.EW)
+
+        self._comment_widget = CommentWidget(
+            self._detail_frame,
+            on_add=self._on_comment_add,
+            on_update=self._on_comment_update,
+            on_delete=self._on_comment_delete,
+        )
+        self._comment_widget.grid(row=1, column=0, columnspan=3, sticky=tk.EW, pady=(10, 0))
 
     def _setup_date_mask(self) -> None:
         DATE_MASK_DIGIT_POS = [0, 1, 3, 4, 6, 7, 8, 9]
@@ -218,10 +228,12 @@ class TodoApp:
         self._btn_save.configure(text="Сохранить")
         self._btn_delete.configure(state="normal")
         self._detail_frame.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(0, 10))
+        self._comment_widget.load_comments(self._service.get_comments(task.task_id))
 
     def _hide_detail(self) -> None:
         self._detail_frame.grid_remove()
         self._current_task_id = None
+        self._comment_widget.load_comments([])
 
     def _add_task(self) -> None:
         self._current_task_id = None
@@ -234,6 +246,7 @@ class TodoApp:
         self._btn_delete.configure(state="disabled")
         self._detail_frame.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(0, 10))
         self._entry_title.focus()
+        self._comment_widget.load_comments([])
 
     def _save_detail(self) -> None:
         title = self._entry_title.get().strip()
@@ -273,3 +286,19 @@ class TodoApp:
         self._service.delete_task(self._current_task_id)
         self._hide_detail()
         self._refresh_kanban()
+
+    def _on_comment_add(self, text: str) -> None:
+        if self._current_task_id is None:
+            return
+        self._service.add_comment(self._current_task_id, text)
+        self._comment_widget.load_comments(self._service.get_comments(self._current_task_id))
+
+    def _on_comment_update(self, comment_id: str, text: str) -> None:
+        self._service.update_comment(comment_id, text)
+        if self._current_task_id:
+            self._comment_widget.load_comments(self._service.get_comments(self._current_task_id))
+
+    def _on_comment_delete(self, comment_id: str) -> None:
+        self._service.delete_comment(comment_id)
+        if self._current_task_id:
+            self._comment_widget.load_comments(self._service.get_comments(self._current_task_id))

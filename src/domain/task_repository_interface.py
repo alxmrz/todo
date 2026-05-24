@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from .comment import Comment
 from .constants import STATUS_BACKLOG
 from .task import Task
 
@@ -16,3 +17,15 @@ class TaskRepository(ABC):
 
     @abstractmethod
     def delete(self, task_id: str) -> None: pass
+
+    @abstractmethod
+    def add_comment(self, task_id: str, text: str) -> Comment: pass
+
+    @abstractmethod
+    def get_comments(self, task_id: str) -> list[Comment]: pass
+
+    @abstractmethod
+    def update_comment(self, comment_id: str, text: str) -> Comment: pass
+
+    @abstractmethod
+    def delete_comment(self, comment_id: str) -> None: pass

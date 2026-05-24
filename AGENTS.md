@@ -7,23 +7,28 @@ Python **todo-list** Tkinter GUI application.
 ```
 src/
 ├── domain/          # Сущности, интерфейсы, константы
-│   ├── task.py                      — Task (dataclass: task_id, title, description, date, status)
-│   ├── task_repository_interface.py — TaskRepository (ABC: add/get_all/update c параметром status)
-│   └── constants.py                 — DATE_FORMAT, DATE_MASK, STATUS_*, STATUSES
+│   ├── comment.py                  — Comment (dataclass: comment_id, task_id, text, created_at, edited_at?)
+│   ├── task.py                     — Task (dataclass: task_id, title, description, date, status)
+│   ├── task_repository_interface.py— TaskRepository (ABC + add_comment/get_comments/update_comment/delete_comment)
+│   └── constants.py                — DATE_FORMAT, DATETIME_FORMAT, DATE_MASK, STATUS_*, STATUSES
 ├── application/     # Use cases
-│   └── todo_service.py             — TodoService + validate_date
+│   └── todo_service.py            — TodoService + validate_date
 ├── infrastructure/ # Внешние зависимости
-│   ├── db.py                       — init_db, DB_PATH
-│   └── sqlite/repository.py        — SqliteTaskRepository
+│   ├── db.py                      — init_db (tasks + comments tables), DB_PATH
+│   └── sqlite/repository.py       — SqliteTaskRepository
 └── presentation/   # GUI
-    └── app.py                      — TodoApp (Tkinter)
+    ├── app.py                     — TodoApp (Tkinter)
+    └── comment_widget.py          — CommentWidget (виджет списка/добавления комментариев)
 tests/
-├── domain/test_task.py
+├── domain/
+│   ├── test_task.py
+│   └── test_comment.py
 ├── application/
 │   ├── test_todo_service.py
+│   ├── test_todo_service_comments.py
 │   └── test_validate_date.py
 └── fakes/
-    └── in_memory_repository.py     — InMemoryTaskRepository
+    └── in_memory_repository.py    — InMemoryTaskRepository
 ```
 
 ## Entrypoint
@@ -46,6 +51,7 @@ tests/
 - Клик по карточке открывает панель деталей внизу:
   - **Основной блок** (слева): заголовок (ttk.Entry, крупный шрифт) + описание (tk.Text, многострочный).
   - **Мета-блок** (справа): статус (ttk.Menubutton) + дата (ttk.Entry с маской ввода) + кнопки «Сохранить»/«Удалить»/«Закрыть».
+  - **Блок комментариев** (под основным блоком, на всю ширину): список комментариев (Canvas + скролл) + поле ввода + кнопка «Добавить»/«Сохранить».
 - При смене статуса и сохранении задача перемещается в соответствующую колонку.
 - Панель деталей скрывается по кнопке «Закрыть» или после сохранения/удаления.
 
@@ -61,6 +67,18 @@ tests/
 - Тесты организованы по слоям: `tests/domain/`, `tests/application/`.
 - Для репозиториев использовать `InMemoryTaskRepository` из `tests/fakes/`.
 
+## Comments
+
+У задачи может быть неограниченное количество комментариев. Комментарий хранит `comment_id`, `task_id`, `text`, `created_at` (ISO), `edited_at` (ISO или null).
+
+CRUD комментариев реализован во всех слоях:
+- `TaskRepository` — `add_comment` / `get_comments` / `update_comment` / `delete_comment`
+- `SqliteTaskRepository` — таблица `comments` с `ON DELETE CASCADE` на `task_id`
+- `InMemoryTaskRepository` — хранение в `self._comments`
+- `TodoService` — прокси-методы к репозиторию
+
+В GUI комментарии отображаются в `CommentWidget` под описанием. Время отображается в формате `DATETIME_FORMAT` (`%d.%m.%Y %H:%M`). При редактировании комментария обновляется `edited_at`.
+
 ## Task status
 
 У задачи есть поле `status`. По умолчанию — `"backlog"`. Возможные значения заданы в `constants.py` и перечислены в списке `STATUSES`.
@@ -72,6 +90,7 @@ tests/
 - **Обновлять `AGENTS.md` при каждом значимом изменении кода** — структура проекта, новые поля/сущности, ключевые детали реализации. Это обеспечивает актуальный контекст для последующих промптов.
 - Prefer executable sources of truth (configs, CI, scripts) over prose.
 - Remove guidance that becomes obvious or stale.
+- `PRAGMA foreign_keys = ON` включается в `main.py` и в `SqliteTaskRepository.__init__`.
 - Не затенять встроенные имена (`id`, `list`, `dict` и т.д.).
 
 ## Commit convention

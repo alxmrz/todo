@@ -1,4 +1,5 @@
 DATE_FORMAT = "%d.%m.%Y"
+DATETIME_FORMAT = "%d.%m.%Y %H:%M"
 DATE_MASK = "__.__.____"
 
 STATUS_BACKLOG = "backlog"
