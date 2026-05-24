@@ -12,10 +12,15 @@ def init_db(conn: sqlite3.Connection) -> None:
             title TEXT NOT NULL,
             description TEXT DEFAULT '',
             date TEXT DEFAULT '',
-            status TEXT DEFAULT 'backlog'
+            status TEXT DEFAULT 'backlog',
+            priority TEXT DEFAULT 'Средний'
         )
         """
     )
+    try:
+        conn.execute("ALTER TABLE tasks ADD COLUMN priority TEXT DEFAULT 'Средний'")
+    except sqlite3.OperationalError:
+        pass
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS comments (

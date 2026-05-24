@@ -8,9 +8,9 @@ Python **todo-list** Tkinter GUI application.
 src/
 ├── domain/          # Сущности, интерфейсы, константы
 │   ├── comment.py                  — Comment (dataclass: comment_id, task_id, text, created_at, edited_at?)
-│   ├── task.py                     — Task (dataclass: task_id, title, description, date, status)
+│   ├── task.py                     — Task (dataclass: task_id, title, description, date, status, priority)
 │   ├── task_repository_interface.py— TaskRepository (ABC + add_comment/get_comments/update_comment/delete_comment)
-│   └── constants.py                — DATE_FORMAT, DATETIME_FORMAT, DATE_MASK, STATUS_*, STATUSES
+│   └── constants.py                — DATE_FORMAT, DATETIME_FORMAT, DATE_MASK, STATUS_*, STATUSES, PRIORITY_*, PRIORITIES, PRIORITY_COLORS
 ├── application/     # Use cases
 │   └── todo_service.py            — TodoService + validate_date
 ├── infrastructure/ # Внешние зависимости
@@ -50,7 +50,7 @@ tests/
 - Задачи отображаются карточками внутри своих колонок.
 - Клик по карточке открывает панель деталей внизу:
   - **Основной блок** (слева): заголовок (ttk.Entry, крупный шрифт) + описание (tk.Text, многострочный).
-  - **Мета-блок** (справа): статус (ttk.Menubutton) + дата (ttk.Entry с маской ввода) + кнопки «Сохранить»/«Удалить»/«Закрыть».
+  - **Мета-блок** (справа): статус (ttk.Menubutton) + приоритет (ttk.Menubutton) + дата (ttk.Entry с маской ввода) + кнопки «Сохранить»/«Удалить»/«Закрыть».
   - **Блок комментариев** (под основным блоком, на всю ширину): список комментариев (Canvas + скролл) + поле ввода + кнопка «Добавить»/«Сохранить».
 - При смене статуса и сохранении задача перемещается в соответствующую колонку.
 - Панель деталей скрывается по кнопке «Закрыть» или после сохранения/удаления.
@@ -84,6 +84,18 @@ CRUD комментариев реализован во всех слоях:
 У задачи есть поле `status`. По умолчанию — `"backlog"`. Возможные значения заданы в `constants.py` и перечислены в списке `STATUSES`.
 
 При создании задачи статус всегда `backlog`. При редактировании можно выбрать любой из `STATUSES` через `Menubutton` в форме.
+
+## Task priority
+
+У задачи есть поле `priority`. По умолчанию — `"Средний"`. Возможные значения заданы в `constants.py` (`PRIORITY_*`), перечислены в списке `PRIORITIES`.
+
+Цвета приоритетов заданы в словаре `PRIORITY_COLORS`:
+- `Низкий` — светло-синий (`#ADD8E6`)
+- `Средний` — зелёный (`#90EE90`)
+- `Высокий` — светло-жёлтый (`#FFFACD`)
+- `Критический` — светло-красный (`#FFB6C1`)
+
+Приоритет отображается цветным badge в карточке задачи (колонка Kanban) и выбирается через `ttk.Menubutton` в панели деталей. При создании задачи в поле даты подставляется текущая дата, приоритет — `Средний`.
 
 ## Conventions
 

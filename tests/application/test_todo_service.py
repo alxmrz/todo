@@ -1,6 +1,7 @@
 import unittest
 
 from src.application.todo_service import TodoService
+from src.domain.constants import PRIORITY_MEDIUM
 from tests.fakes.in_memory_repository import InMemoryTaskRepository
 
 
@@ -15,6 +16,7 @@ class TestTodoService(unittest.TestCase):
         self.assertEqual(task.description, "Desc")
         self.assertEqual(task.date, "01.01.2024")
         self.assertEqual(task.status, "backlog")
+        self.assertEqual(task.priority, PRIORITY_MEDIUM)
         self.assertIsNotNone(task.task_id)
 
     def test_get_all_tasks_empty(self) -> None:
@@ -33,11 +35,12 @@ class TestTodoService(unittest.TestCase):
 
     def test_update_task_changes_fields(self) -> None:
         task = self._service.add_task("Old", "Old desc", "01.01.2024", "backlog")
-        updated = self._service.update_task(task.task_id, "New", "New desc", "02.02.2024", "Решена")
+        updated = self._service.update_task(task.task_id, "New", "New desc", "02.02.2024", "Решена", "Высокий")
         self.assertEqual(updated.title, "New")
         self.assertEqual(updated.description, "New desc")
         self.assertEqual(updated.date, "02.02.2024")
         self.assertEqual(updated.status, "Решена")
+        self.assertEqual(updated.priority, "Высокий")
         self.assertEqual(updated.task_id, task.task_id)
 
     def test_update_task_reflected_in_get_all(self) -> None:

@@ -1,6 +1,6 @@
 import unittest
 
-from src.domain.constants import STATUS_BACKLOG
+from src.domain.constants import PRIORITY_MEDIUM, STATUS_BACKLOG
 from src.domain.task import Task
 
 
@@ -12,6 +12,7 @@ class TestTask(unittest.TestCase):
         self.assertEqual(task.description, "Desc")
         self.assertEqual(task.date, "01.01.2024")
         self.assertEqual(task.status, STATUS_BACKLOG)
+        self.assertEqual(task.priority, PRIORITY_MEDIUM)
 
     def test_task_dataclass_equality(self) -> None:
         t1 = Task(task_id="1", title="A", description="B", date="01.01.2024")
@@ -30,3 +31,11 @@ class TestTask(unittest.TestCase):
     def test_task_custom_status(self) -> None:
         task = Task(task_id="1", title="Test", description="", date="", status="В работе")
         self.assertEqual(task.status, "В работе")
+
+    def test_task_custom_priority(self) -> None:
+        task = Task(task_id="1", title="Test", description="", date="", priority="Высокий")
+        self.assertEqual(task.priority, "Высокий")
+
+    def test_task_default_priority(self) -> None:
+        task = Task(task_id="1", title="Test", description="", date="")
+        self.assertEqual(task.priority, PRIORITY_MEDIUM)

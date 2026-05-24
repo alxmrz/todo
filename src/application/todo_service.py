@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from src.domain.comment import Comment
-from src.domain.constants import DATE_FORMAT, STATUS_BACKLOG
+from src.domain.constants import DATE_FORMAT, PRIORITY_MEDIUM, STATUS_BACKLOG
 from src.domain.task import Task
 from src.domain.task_repository_interface import TaskRepository
 
@@ -20,11 +20,11 @@ class TodoService:
     def __init__(self, repo: TaskRepository) -> None:
         self._repo = repo
 
-    def add_task(self, title: str, description: str, date: str, status: str = STATUS_BACKLOG) -> Task:
-        return self._repo.add(title, description, date, status)
+    def add_task(self, title: str, description: str, date: str, status: str = STATUS_BACKLOG, priority: str = PRIORITY_MEDIUM) -> Task:
+        return self._repo.add(title, description, date, status, priority)
 
-    def update_task(self, task_id: str, title: str, description: str, date: str, status: str = ...) -> Task:
-        return self._repo.update(task_id, title, description, date, status)
+    def update_task(self, task_id: str, title: str, description: str, date: str, status: str = ..., priority: str = ...) -> Task:
+        return self._repo.update(task_id, title, description, date, status, priority)
 
     def delete_task(self, task_id: str) -> None:
         self._repo.delete(task_id)

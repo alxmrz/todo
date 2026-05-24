@@ -1,8 +1,9 @@
 import tkinter as tk
+from datetime import datetime
 from tkinter import ttk, messagebox
 
 from src.application.todo_service import TodoService, validate_date
-from src.domain.constants import DATE_MASK, STATUSES, STATUS_BACKLOG
+from src.domain.constants import DATE_FORMAT, DATE_MASK, PRIORITIES, PRIORITY_COLORS, PRIORITY_MEDIUM, STATUSES, STATUS_BACKLOG
 from src.domain.task import Task
 from src.presentation.comment_widget import CommentWidget
 
@@ -100,8 +101,18 @@ class TodoApp:
         card = ttk.Frame(parent, relief="raised", borderwidth=1, padding=(5, 3))
         card.pack(fill=tk.X, pady=(0, 4))
 
-        title_lbl = ttk.Label(card, text=task.title, wraplength=130)
-        title_lbl.pack(fill=tk.X)
+        header = ttk.Frame(card)
+        header.pack(fill=tk.X)
+
+        priority_color = PRIORITY_COLORS.get(task.priority, "#ffffff")
+        priority_lbl = tk.Label(
+            header, text=task.priority, bg=priority_color,
+            font=("", 7), padx=3, pady=1,
+        )
+        priority_lbl.pack(side=tk.RIGHT, padx=(4, 0))
+
+        title_lbl = ttk.Label(header, text=task.title, wraplength=120)
+        title_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         if task.date:
             date_lbl = ttk.Label(card, text=task.date, foreground="gray", font=("", 8))
@@ -109,6 +120,7 @@ class TodoApp:
 
         card.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
         title_lbl.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
+        priority_lbl.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
 
     def _on_card_click(self, task: Task) -> None:
         self._show_detail(task)
@@ -155,20 +167,42 @@ class TodoApp:
         self._status_menu.configure(menu=menu)
         self._status_menu.grid(row=1, column=0, sticky=tk.EW, pady=(0, 12))
 
-        ttk.Label(meta, text="Дата выполнения").grid(row=2, column=0, sticky=tk.W, pady=(0, 2))
+        ttk.Label(meta, text="Приоритет").grid(row=2, column=0, sticky=tk.W, pady=(0, 2))
+        self._var_priority = tk.StringVar(value=PRIORITY_MEDIUM)
+        self._priority_style = ttk.Style()
+        self._priority_style.configure(
+            "Priority.TMenubutton",
+            background=PRIORITY_COLORS[PRIORITY_MEDIUM],
+        )
+        self._priority_menu = ttk.Menubutton(
+            meta, textvariable=self._var_priority, direction="below",
+            style="Priority.TMenubutton",
+        )
+        priority_menu = tk.Menu(self._priority_menu, tearoff=False)
+        for p in PRIORITIES:
+            priority_menu.add_command(
+                label=p,
+                command=lambda val=p: self._var_priority.set(val),
+                background=PRIORITY_COLORS.get(p, "#ffffff"),
+            )
+        self._priority_menu.configure(menu=priority_menu)
+        self._priority_menu.grid(row=3, column=0, sticky=tk.EW, pady=(0, 12))
+        self._var_priority.trace_add("write", self._update_priority_color)
+
+        ttk.Label(meta, text="Дата выполнения").grid(row=4, column=0, sticky=tk.W, pady=(0, 2))
         self._var_date = tk.StringVar(value=DATE_MASK)
         self._entry_date = ttk.Entry(meta, textvariable=self._var_date, width=15)
-        self._entry_date.grid(row=3, column=0, sticky=tk.W, pady=(0, 15))
+        self._entry_date.grid(row=5, column=0, sticky=tk.W, pady=(0, 15))
         self._setup_date_mask()
 
         self._btn_save = ttk.Button(meta, text="Сохранить", command=self._save_detail)
-        self._btn_save.grid(row=4, column=0, sticky=tk.EW, pady=(0, 5))
+        self._btn_save.grid(row=6, column=0, sticky=tk.EW, pady=(0, 5))
 
         self._btn_delete = ttk.Button(meta, text="Удалить", command=self._delete_task)
-        self._btn_delete.grid(row=5, column=0, sticky=tk.EW, pady=(0, 5))
+        self._btn_delete.grid(row=7, column=0, sticky=tk.EW, pady=(0, 5))
 
         btn_close = ttk.Button(meta, text="Закрыть", command=self._hide_detail)
-        btn_close.grid(row=6, column=0, sticky=tk.EW)
+        btn_close.grid(row=8, column=0, sticky=tk.EW)
 
         self._comment_widget = CommentWidget(
             self._detail_frame,
@@ -224,11 +258,16 @@ class TodoApp:
         self._desc_text.insert("1.0", task.description)
         self._var_date.set(task.date if task.date else DATE_MASK)
         self._var_status.set(task.status)
+        self._var_priority.set(task.priority)
 
         self._btn_save.configure(text="Сохранить")
         self._btn_delete.configure(state="normal")
         self._detail_frame.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(0, 10))
         self._comment_widget.load_comments(self._service.get_comments(task.task_id))
+
+    def _update_priority_color(self, *_) -> None:
+        color = PRIORITY_COLORS.get(self._var_priority.get(), "#ffffff")
+        self._priority_style.configure("Priority.TMenubutton", background=color)
 
     def _hide_detail(self) -> None:
         self._detail_frame.grid_remove()
@@ -239,8 +278,9 @@ class TodoApp:
         self._current_task_id = None
         self._entry_title.delete(0, tk.END)
         self._desc_text.delete("1.0", tk.END)
-        self._var_date.set(DATE_MASK)
+        self._var_date.set(datetime.now().strftime(DATE_FORMAT))
         self._var_status.set(STATUS_BACKLOG)
+        self._var_priority.set(PRIORITY_MEDIUM)
 
         self._btn_save.configure(text="Добавить")
         self._btn_delete.configure(state="disabled")
@@ -253,6 +293,7 @@ class TodoApp:
         desc = self._desc_text.get("1.0", tk.END).strip()
         date = self._entry_date.get().strip()
         status = self._var_status.get()
+        priority = self._var_priority.get()
 
         if not title:
             return
@@ -267,10 +308,10 @@ class TodoApp:
             return
 
         if self._current_task_id is None:
-            self._service.add_task(title, desc, date, status)
+            self._service.add_task(title, desc, date, status, priority)
             msg = "Задача добавлена"
         else:
-            self._service.update_task(self._current_task_id, title, desc, date, status)
+            self._service.update_task(self._current_task_id, title, desc, date, status, priority)
             msg = "Задача сохранена"
 
         self._hide_detail()

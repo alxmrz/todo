@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from src.domain.comment import Comment
-from src.domain.constants import STATUS_BACKLOG
+from src.domain.constants import PRIORITY_MEDIUM, STATUS_BACKLOG
 from src.domain.task import Task
 from src.domain.task_repository_interface import TaskRepository
 
@@ -16,14 +16,14 @@ class InMemoryTaskRepository(TaskRepository):
         self._tasks: dict[str, Task] = {}
         self._comments: dict[str, Comment] = {}
 
-    def add(self, title: str, description: str, date: str, status: str = STATUS_BACKLOG) -> Task:
+    def add(self, title: str, description: str, date: str, status: str = STATUS_BACKLOG, priority: str = PRIORITY_MEDIUM) -> Task:
         task_id = str(uuid.uuid4())
-        task = Task(task_id=task_id, title=title, description=description, date=date, status=status)
+        task = Task(task_id=task_id, title=title, description=description, date=date, status=status, priority=priority)
         self._tasks[task_id] = task
         return task
 
-    def update(self, task_id: str, title: str, description: str, date: str, status: str = ...) -> Task:
-        task = Task(task_id=task_id, title=title, description=description, date=date, status=status)
+    def update(self, task_id: str, title: str, description: str, date: str, status: str = ..., priority: str = ...) -> Task:
+        task = Task(task_id=task_id, title=title, description=description, date=date, status=status, priority=priority)
         self._tasks[task_id] = task
         return task
 

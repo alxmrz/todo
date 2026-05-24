@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from .constants import STATUS_BACKLOG
+from .constants import PRIORITY_MEDIUM, STATUS_BACKLOG
 
 
 @dataclass
@@ -10,3 +10,4 @@ class Task:
     description: str
     date: str
     status: str = STATUS_BACKLOG
+    priority: str = PRIORITY_MEDIUM
