@@ -20,6 +20,13 @@ class TodoApp:
         self._root.grid_rowconfigure(1, weight=1)
         self._root.grid_columnconfigure(0, weight=1)
 
+        self._drag_task: Task | None = None
+        self._drag_start_x: int = 0
+        self._drag_start_y: int = 0
+        self._drag_ghost: tk.Toplevel | None = None
+        self._column_wrappers: dict[str, tk.Frame] = {}
+        self._highlighted_column: str | None = None
+
         self._build_top_bar()
         self._build_kanban_board()
         self._build_detail_panel()
@@ -65,12 +72,21 @@ class TodoApp:
         self._kanban_canvas.bind("<Button-5>", lambda e: self._kanban_canvas.yview_scroll(3, "units"))
 
         self._column_frames: dict[str, ttk.LabelFrame] = {}
+        self._column_wrappers.clear()
         for i, status in enumerate(STATUSES):
-            col = ttk.LabelFrame(self._columns_frame, text=status, padding=5)
-            col.grid(row=0, column=i, sticky=tk.NSEW, padx=(0, 5))
-            col.grid_columnconfigure(0, weight=1)
+            wrapper = tk.Frame(
+                self._columns_frame,
+                highlightbackground="#2196F3",
+                highlightthickness=0,
+                bd=0,
+            )
+            wrapper.grid(row=0, column=i, sticky=tk.NSEW, padx=(0, 5))
             self._columns_frame.grid_columnconfigure(i, weight=1, uniform="col")
+            col = ttk.LabelFrame(wrapper, text=status, padding=5)
+            col.pack(fill=tk.BOTH, expand=True)
+            col.grid_columnconfigure(0, weight=1)
             self._column_frames[status] = col
+            self._column_wrappers[status] = wrapper
 
         self._refresh_kanban()
 
@@ -117,13 +133,102 @@ class TodoApp:
         if task.date:
             date_lbl = ttk.Label(card, text=task.date, foreground="gray", font=("", 8))
             date_lbl.pack(anchor=tk.W)
+            date_lbl.bind("<ButtonPress-1>", lambda e, t=task: self._on_drag_start(e, t))
+            date_lbl.bind("<B1-Motion>", self._on_drag_motion)
+            date_lbl.bind("<ButtonRelease-1>", self._on_drag_end)
 
-        card.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
-        title_lbl.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
-        priority_lbl.bind("<Button-1>", lambda e, t=task: self._on_card_click(t))
+        card.bind("<ButtonPress-1>", lambda e, t=task: self._on_drag_start(e, t))
+        card.bind("<B1-Motion>", self._on_drag_motion)
+        card.bind("<ButtonRelease-1>", self._on_drag_end)
+        title_lbl.bind("<ButtonPress-1>", lambda e, t=task: self._on_drag_start(e, t))
+        title_lbl.bind("<B1-Motion>", self._on_drag_motion)
+        title_lbl.bind("<ButtonRelease-1>", self._on_drag_end)
+        priority_lbl.bind("<ButtonPress-1>", lambda e, t=task: self._on_drag_start(e, t))
+        priority_lbl.bind("<B1-Motion>", self._on_drag_motion)
+        priority_lbl.bind("<ButtonRelease-1>", self._on_drag_end)
 
     def _on_card_click(self, task: Task) -> None:
         self._show_detail(task)
+
+    # ── Drag and drop ────────────────────────────────────
+
+    def _on_drag_start(self, event: tk.Event, task: Task) -> None:
+        self._drag_task = task
+        self._drag_start_x = event.x_root
+        self._drag_start_y = event.y_root
+
+        ghost = tk.Toplevel(self._root)
+        ghost.overrideredirect(True)
+        ghost.attributes("-alpha", 0.7)
+        ghost.attributes("-topmost", True)
+        lbl = tk.Label(ghost, text=task.title, bg="#FFFFCC", relief="solid", borderwidth=1, padx=6, pady=3)
+        lbl.pack()
+        ghost.geometry(f"+{event.x_root + 10}+{event.y_root + 10}")
+        self._drag_ghost = ghost
+
+    def _on_drag_motion(self, event: tk.Event) -> None:
+        if self._drag_ghost is not None:
+            self._drag_ghost.geometry(f"+{event.x_root + 10}+{event.y_root + 10}")
+
+        target = self._determine_target_column(event.x_root, event.y_root)
+        if target != self._highlighted_column:
+            if self._highlighted_column is not None:
+                w = self._column_wrappers.get(self._highlighted_column)
+                if w is not None:
+                    w.config(highlightthickness=0)
+            if target is not None:
+                w = self._column_wrappers.get(target)
+                if w is not None:
+                    w.config(highlightthickness=3)
+            self._highlighted_column = target
+
+    def _on_drag_end(self, event: tk.Event) -> None:
+        self._clear_highlight()
+
+        if self._drag_ghost is not None:
+            self._drag_ghost.destroy()
+            self._drag_ghost = None
+
+        task = self._drag_task
+        self._drag_task = None
+
+        if task is None:
+            return
+
+        dx = event.x_root - self._drag_start_x
+        dy = event.y_root - self._drag_start_y
+
+        if abs(dx) < 5 and abs(dy) < 5:
+            self._on_card_click(task)
+            return
+
+        target = self._determine_target_column(event.x_root, event.y_root)
+        if target is not None and target != task.status:
+            self._service.update_task(
+                task.task_id,
+                task.title,
+                task.description,
+                task.date,
+                target,
+                task.priority,
+            )
+            self._refresh_kanban()
+
+    def _clear_highlight(self) -> None:
+        if self._highlighted_column is not None:
+            w = self._column_wrappers.get(self._highlighted_column)
+            if w is not None:
+                w.config(highlightthickness=0)
+            self._highlighted_column = None
+
+    def _determine_target_column(self, x_root: int, y_root: int) -> str | None:
+        widget = self._root.winfo_containing(x_root, y_root)
+        while widget is not None:
+            for status, frame in self._column_frames.items():
+                if widget is frame:
+                    return status
+            widget = widget.master
+        return None
 
     # ── Detail panel ─────────────────────────────────────
 
