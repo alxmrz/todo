@@ -1,6 +1,7 @@
 import tkinter as tk
-from tkinter import ttk
+from collections.abc import Callable
 from datetime import datetime
+from tkinter import ttk
 
 from src.domain.comment import Comment
 from src.domain.constants import DATETIME_FORMAT
@@ -18,9 +19,9 @@ class CommentWidget(ttk.Frame):
     def __init__(
         self,
         parent: ttk.Frame,
-        on_add: callable,
-        on_update: callable,
-        on_delete: callable,
+        on_add: Callable[[str], None],
+        on_update: Callable[[str, str], None],
+        on_delete: Callable[[str], None],
     ) -> None:
         super().__init__(parent)
         self._on_add = on_add

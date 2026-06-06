@@ -4,20 +4,25 @@ from src.domain.task import Task
 
 
 @dataclass
-class AddTaskRequested:
+class Event:
     pass
 
 
 @dataclass
-class TaskAdded:
+class AddTaskRequested(Event):
+    pass
+
+
+@dataclass
+class TaskAdded(Event):
     task: Task
 
 
 @dataclass
-class TaskUpdated:
+class TaskUpdated(Event):
     task: Task
 
 
 @dataclass
-class TaskDeleted:
+class TaskDeleted(Event):
     task_id: str

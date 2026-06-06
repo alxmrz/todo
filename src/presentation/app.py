@@ -1,5 +1,6 @@
 import tkinter as tk
 
+from src.application.todo_service import TodoService
 from src.presentation.detail_panel import DetailPanel
 from src.presentation.event_bus import EventBus
 from src.presentation.kanban_board import KanbanBoard
@@ -7,7 +8,7 @@ from src.presentation.top_bar import TopBar
 
 
 class TodoApp:
-    def __init__(self, service) -> None:
+    def __init__(self, service: TodoService) -> None:
         self._service = service
 
         self._root = tk.Tk()

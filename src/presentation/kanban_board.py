@@ -1,8 +1,11 @@
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import ttk
 
+from src.application.todo_service import TodoService
 from src.domain.constants import PRIORITY_COLORS, STATUSES
 from src.domain.task import Task
+from src.presentation.event_bus import EventBus
 from src.presentation.events import TaskAdded, TaskDeleted, TaskUpdated
 
 
@@ -10,10 +13,10 @@ class KanbanBoard(ttk.Frame):
     def __init__(
         self,
         parent: tk.Widget,
-        service,
-        bus,
+        service: TodoService,
+        bus: EventBus,
         *,
-        on_card_click: callable,
+        on_card_click: Callable[[Task], None],
     ) -> None:
         super().__init__(parent)
         self._service = service

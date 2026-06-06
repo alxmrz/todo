@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+from src.presentation.event_bus import EventBus
 from src.presentation.events import AddTaskRequested
 
 
@@ -8,7 +9,7 @@ class TopBar(ttk.Frame):
     def __init__(
         self,
         parent: tk.Widget,
-        bus,
+        bus: EventBus,
     ) -> None:
         super().__init__(parent, padding=(10, 10, 10, 0))
         self._bus = bus

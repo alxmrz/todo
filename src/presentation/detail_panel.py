@@ -2,10 +2,11 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk, messagebox
 
-from src.application.todo_service import validate_date
+from src.application.todo_service import TodoService, validate_date
 from src.domain.constants import DATE_FORMAT, DATE_MASK, PRIORITIES, PRIORITY_COLORS, PRIORITY_MEDIUM, STATUSES, STATUS_BACKLOG
 from src.domain.task import Task
 from src.presentation.comment_widget import CommentWidget
+from src.presentation.event_bus import EventBus
 from src.presentation.events import AddTaskRequested, TaskAdded, TaskDeleted, TaskUpdated
 
 
@@ -13,8 +14,8 @@ class DetailPanel(ttk.Frame):
     def __init__(
         self,
         parent: tk.Widget,
-        service,
-        bus,
+        service: TodoService,
+        bus: EventBus,
     ) -> None:
         super().__init__(parent, padding=10, relief="sunken", borderwidth=1)
         self._service = service
@@ -146,9 +147,9 @@ class DetailPanel(ttk.Frame):
         self._comment_widget.grid(row=1, column=0, columnspan=3, sticky=tk.EW, pady=(10, 0))
 
     def _setup_date_mask(self) -> None:
-        DATE_MASK_DIGIT_POS = [0, 1, 3, 4, 6, 7, 8, 9]
+        DATE_MASK_DIGIT_POS: list[int] = [0, 1, 3, 4, 6, 7, 8, 9]
 
-        def validate_date_key(char, action):
+        def validate_date_key(char: str, action: str) -> bool:
             if action == "0":
                 return True
             return char.isdigit()
@@ -156,7 +157,7 @@ class DetailPanel(ttk.Frame):
         vcmd = self.winfo_toplevel().register(validate_date_key)
         self._entry_date.configure(validate="key", validatecommand=(vcmd, "%S", "%d"))
 
-        def format_date(*_):
+        def format_date(*args: str) -> None:
             raw = self._var_date.get()
             digits = "".join(c for c in raw if c.isdigit())
             digits = digits[:8].ljust(8, "_")
@@ -172,7 +173,7 @@ class DetailPanel(ttk.Frame):
 
         self._var_date.trace_add("write", format_date)
 
-        def on_focus_in(event):
+        def on_focus_in(event: tk.Event) -> None:
             text = self._var_date.get()
             for i, ch in enumerate(text):
                 if ch == "_":
@@ -181,7 +182,7 @@ class DetailPanel(ttk.Frame):
 
         self._entry_date.bind("<FocusIn>", on_focus_in)
 
-    def _update_priority_color(self, *_) -> None:
+    def _update_priority_color(self, *args: str) -> None:
         color = PRIORITY_COLORS.get(self._var_priority.get(), "#ffffff")
         self._priority_style.configure("Priority.TMenubutton", background=color)
 
