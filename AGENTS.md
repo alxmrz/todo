@@ -16,9 +16,14 @@ src/
 ├── infrastructure/ # Внешние зависимости
 │   ├── db.py                      — init_db (tasks + comments tables), DB_PATH
 │   └── sqlite/repository.py       — SqliteTaskRepository
-└── presentation/   # GUI
-    ├── app.py                     — TodoApp (Tkinter)
-    └── comment_widget.py          — CommentWidget (виджет списка/добавления комментариев)
+└── presentation/   # GUI (компоненты: оркестратор + виджеты)
+    ├── app.py                     — TodoApp (оркестратор, собирает компоненты)
+    ├── top_bar.py                 — TopBar (кнопка «Добавить задачу»)
+    ├── kanban_board.py            — KanbanBoard (колонки, карточки, DnD)
+    ├── detail_panel.py            — DetailPanel (форма задачи, комментарии)
+    ├── comment_widget.py          — CommentWidget (виджет списка/добавления комментариев)
+    ├── event_bus.py               — EventBus (шина событий)
+    └── events.py                  — типизированные события (AddTaskRequested, TaskAdded, TaskUpdated, TaskDeleted)
 tests/
 ├── domain/
 │   ├── test_task.py
@@ -68,6 +73,7 @@ tests/
 - **Onion (луковая) архитектура** — код делится на слои: domain (сущности), application (use cases), infrastructure (БД, внешние сервисы), presentation (GUI).
 - **DI (Dependency Injection)** — зависимости прокидываются через конструкторы/параметры, а не создаются внутри.
 - **1 файл = 1 класс** — исключение: модульные функции могут быть рядом с классом (напр. `validate_date` + `TodoService`).
+- **EventBus (шина событий)** — компоненты presentation не знают друг о друге напрямую. Общаются через типизированные события (`EventBus` + классы-события в `events.py`). Компонент подписывается на события в своём `__init__` через `bus.on(TaskAdded, self._on_task_added)`. Обработчики именуются по шаблону `on_{event_name}`.
 
 ## Testing
 
